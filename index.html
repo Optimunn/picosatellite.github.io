@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PICOLAB — Разработка пикоспутника</title>
+    <meta
+      name="description"
+      content="Разработка пикоспутника: конструкция, подсистемы, орбита, запуск. Интерактивный проект CubeSat формата PocketQube."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- ================= ФОН ================= -->
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <!-- ================= ТИКЕР ================= -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track">
+        <div class="ticker__group">
+          <span class="ticker__item">🛰 OpenCube · статус: в разработке</span>
+          <span class="ticker__item">🎶 COLDCLOUD Так странно</span>
+          <span class="ticker__item">📡 Ближайший сеанс связи: будет!</span>
+          <span class="ticker__item">🌍 Целевая орбита: 550 км, ССО</span>
+          <span class="ticker__item">🚀 Окно запуска: Q2 2028</span>
+          <span class="ticker__item">🧪 Испытания: не начинались</span>
+        </div>
+        <div class="ticker__group">
+          <span class="ticker__item">🛰 OpenCube · статус: в разработке</span>
+          <span class="ticker__item">🎶 COLDCLOUD Так странно</span>
+          <span class="ticker__item">📡 Ближайший сеанс связи: будет!</span>
+          <span class="ticker__item">🌍 Целевая орбита: 550 км, ССО</span>
+          <span class="ticker__item">🚀 Окно запуска: Q2 2028</span>
+          <span class="ticker__item">🧪 Испытания: не начинались</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= ХЕДЕР ================= -->
+    <header class="site-header" id="header">
+      <nav class="nav container">
+        <a href="#hero" class="logo">
+          <span class="logo__mark"></span>
+          <span class="logo__text">PICO<b>LAB</b></span>
+        </a>
+
+        <ul class="nav__list" id="navList">
+          <li><a href="#about" class="nav__link">О проекте</a></li>
+          <li><a href="#satellite" class="nav__link">Аппарат</a></li>
+          <li><a href="#subsystems" class="nav__link">Подсистемы</a></li>
+          <li><a href="#timeline" class="nav__link">Этапы</a></li>
+          <li><a href="#calculator" class="nav__link">Орбита</a></li>
+          <li><a href="#faq" class="nav__link">FAQ</a></li>
+        </ul>
+
+        <div class="nav__actions">
+          <button
+            class="icon-btn"
+            id="themeToggle"
+            aria-label="Переключить тему"
+            title="Сменить тему"
+          >
+            <span id="themeIcon">🌙</span>
+          </button>
+          <button
+            class="burger"
+            id="burger"
+            aria-label="Открыть меню"
+            aria-expanded="false"
+          >
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ================= HERO ================= -->
+      <section class="hero" id="hero">
+        <div class="hero__grid container">
+          <div class="hero__content">
+            <span class="badge reveal"
+              >⬥ Миссия OpenCube · PocketQube 1P · 2028</span
+            >
+
+            <h1 class="hero__title reveal" style="--d: 0.08s">
+              Разработка <span class="grad">пикоспутника</span><br />от идеи до
+              орбиты
+            </h1>
+
+            <p class="hero__subtitle reveal" style="--d: 0.16s">
+              <span id="typed"></span><span class="caret"></span>
+            </p>
+
+            <div class="hero__actions reveal" style="--d: 0.24s">
+              <a href="#calculator" class="btn btn--primary">
+                <span>Рассчитать орбиту</span>
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    d="M5 12h14M13 6l6 6-6 6"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    fill="none"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </a>
+              <a href="#about" class="btn btn--ghost">Как это работает</a>
+            </div>
+
+            <div class="hero__stats reveal" style="--d: 0.32s">
+              <div class="stat">
+                <b><span data-count="0.2">0</span><i>кг</i></b>
+                <span>масса аппарата</span>
+              </div>
+              <div class="stat">
+                <b><span data-count="5">0</span><i>см</i></b>
+                <span>ребро куба</span>
+              </div>
+              <div class="stat">
+                <b><span data-count="24">0</span><i>мес</i></b>
+                <span>цикл разработки</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero__visual reveal" style="--d: 0.2s">
+            <div class="orbit-scene">
+              <div class="glow"></div>
+
+              <!-- ПЛАНЕТА -->
+              <div class="planet">
+                <div class="planet__surface">
+                  <svg
+                    class="planet__map"
+                    viewBox="0 0 2000 1000"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="ocean" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#0a3357" />
+                        <stop offset="42%" stop-color="#0b5b86" />
+                        <stop offset="100%" stop-color="#041f38" />
+                      </linearGradient>
+                      <linearGradient id="verdant" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#5fd97f" />
+                        <stop offset="45%" stop-color="#2f9a55" />
+                        <stop offset="100%" stop-color="#135c37" />
+                      </linearGradient>
+                      <linearGradient id="ash" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#8a3346" />
+                        <stop offset="45%" stop-color="#4c1c33" />
+                        <stop offset="100%" stop-color="#241026" />
+                      </linearGradient>
+                      <linearGradient id="crystal" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#a8f7ff" />
+                        <stop offset="45%" stop-color="#4a8dff" />
+                        <stop offset="100%" stop-color="#6a34d6" />
+                      </linearGradient>
+                      <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#e8c177" />
+                        <stop offset="100%" stop-color="#9c6329" />
+                      </linearGradient>
+
+                      <g id="world">
+                        <!-- океан -->
+                        <rect width="1000" height="1000" fill="url(#ocean)" />
+                        <ellipse
+                          cx="520"
+                          cy="540"
+                          rx="340"
+                          ry="190"
+                          fill="#031f3a"
+                          opacity=".55"
+                        />
+                        <ellipse
+                          cx="150"
+                          cy="720"
+                          rx="210"
+                          ry="150"
+                          fill="#031f3a"
+                          opacity=".40"
+                        />
+                        <ellipse
+                          cx="880"
+                          cy="200"
+                          rx="190"
+                          ry="130"
+                          fill="#031f3a"
+                          opacity=".35"
+                        />
+
+                        <!-- ВЕРДАНТ-09 -->
+                        <path
+                          d="M140 380 C150 300 230 250 300 265 C360 278 372 322 412 348
+                       C452 374 442 424 400 458 C362 490 382 532 344 568
+                       C298 612 218 602 180 546 C142 490 130 440 140 380 Z"
+                          fill="url(#verdant)"
+                        />
+                        <path
+                          d="M400 458 C440 470 470 500 462 540 C456 572 424 580 404 556
+                       C384 532 380 486 400 458 Z"
+                          fill="url(#verdant)"
+                        />
+                        <ellipse
+                          cx="480"
+                          cy="640"
+                          rx="38"
+                          ry="22"
+                          fill="url(#verdant)"
+                          opacity=".9"
+                        />
+                        <ellipse
+                          cx="540"
+                          cy="600"
+                          rx="22"
+                          ry="14"
+                          fill="url(#verdant)"
+                          opacity=".8"
+                        />
+                        <ellipse
+                          cx="92"
+                          cy="500"
+                          rx="26"
+                          ry="18"
+                          fill="url(#verdant)"
+                          opacity=".85"
+                        />
+
+                        <!-- ПЕПЕЛЬНЫЙ РЕГИОН -->
+                        <path
+                          d="M700 300 C760 250 852 254 892 306 C932 356 906 410 870 450
+                       C840 484 852 532 800 562 C744 594 680 570 660 514
+                       C640 458 660 400 670 356 C676 328 686 314 700 300 Z"
+                          fill="url(#ash)"
+                        />
+                        <path
+                          d="M700 340 L745 400 L720 450 L780 500"
+                          fill="none"
+                          stroke="#ff8a3d"
+                          stroke-width="3"
+                          opacity=".75"
+                        />
+                        <path
+                          d="M820 320 L800 380 L850 420"
+                          fill="none"
+                          stroke="#ff6a2a"
+                          stroke-width="2.5"
+                          opacity=".6"
+                        />
+                        <ellipse
+                          cx="790"
+                          cy="470"
+                          rx="22"
+                          ry="14"
+                          fill="#ff5a1f"
+                          opacity=".55"
+                        />
+
+                        <!-- песчаное плато -->
+                        <path
+                          d="M600 250 C630 230 680 236 700 262 C716 284 700 312 668 318
+                       C636 324 600 306 592 282 C587 268 590 258 600 250 Z"
+                          fill="url(#dune)"
+                          opacity=".95"
+                        />
+
+                        <!-- КРИСТАЛЬНЫЙ ПОЯС -->
+                        <path
+                          d="M120 700 L180 655 L232 690 L252 752 L200 806 L138 782 Z"
+                          fill="url(#crystal)"
+                          opacity=".95"
+                        />
+                        <path
+                          d="M232 690 L286 668 L322 706 L300 758 L252 752 Z"
+                          fill="url(#crystal)"
+                          opacity=".72"
+                        />
+
+                        <!-- южный континент -->
+                        <path
+                          d="M420 760 C450 700 540 690 590 730 C640 770 630 832 578 866
+                       C526 900 448 890 414 846 C390 812 396 792 420 760 Z"
+                          fill="url(#verdant)"
+                        />
+                        <ellipse
+                          cx="368"
+                          cy="880"
+                          rx="30"
+                          ry="18"
+                          fill="url(#verdant)"
+                          opacity=".85"
+                        />
+                        <ellipse
+                          cx="640"
+                          cy="836"
+                          rx="26"
+                          ry="16"
+                          fill="url(#dune)"
+                          opacity=".8"
+                        />
+
+                        <!-- реки -->
+                        <path
+                          d="M300 290 C280 350 300 420 270 470"
+                          fill="none"
+                          stroke="#8fe6ff"
+                          stroke-width="3"
+                          opacity=".45"
+                        />
+                        <path
+                          d="M470 760 C480 800 470 840 490 870"
+                          fill="none"
+                          stroke="#8fe6ff"
+                          stroke-width="3"
+                          opacity=".40"
+                        />
+                      </g>
+                    </defs>
+
+                    <use href="#world" />
+                    <use href="#world" x="1000" />
+                  </svg>
+                </div>
+
+                <div class="planet__clouds"></div>
+                <div class="planet__polar"></div>
+                <div class="planet__shade"></div>
+                <div class="planet__rim"></div>
+              </div>
+
+              <!-- МАРКЕРЫ ЗОН -->
+              <div class="zone" style="--x: 38%; --y: 33%">
+                <span class="zone__dot"></span>
+                <span class="zone__label">Вердант-09</span>
+              </div>
+              <div class="zone zone--rev" style="--x: 66%; --y: 44%">
+                <span class="zone__dot"></span>
+                <span class="zone__label">Пепельный регион</span>
+              </div>
+              <div class="zone" style="--x: 40%; --y: 72%">
+                <span class="zone__dot"></span>
+                <span class="zone__label">Кристальный пояс</span>
+              </div>
+              <div class="zone zone--rev" style="--x: 56%; --y: 20%">
+                <span class="zone__dot"></span>
+                <span class="zone__label">Крио-шапка</span>
+              </div>
+
+              <!-- ОРБИТЫ -->
+              <div class="ring ring--1"><span class="ring__sat">✦</span></div>
+              <div class="ring ring--2"><span class="ring__sat">📡</span></div>
+              <div class="ring ring--3"><span class="ring__sat">🛰</span></div>
+            </div>
+          </div>
+        </div>
+
+        <a href="#about" class="scroll-hint" aria-label="Прокрутить вниз">
+          <span></span>
+        </a>
+      </section>
+
+      <!-- ================= О ПРОЕКТЕ ================= -->
+      <section class="section" id="about">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 01 — О проекте</span>
+            <h2 class="section__title">
+              Что такое <span class="grad">пикоспутник</span>
+            </h2>
+            <p class="section__lead">
+              Пикоспутник — сверхмалый космический аппарат массой до 1 кг.
+              Формат PocketQube укладывается в куб с ребром 5 см и собирается из
+              тех же подсистем, что и большие аппараты: энергетика, связь,
+              ориентация, полезная нагрузка.
+            </p>
+          </header>
+
+          <!-- Динамический баннер -->
+          <div class="fact-banner reveal" id="factBanner">
+            <div class="fact-banner__label">ФАКТ</div>
+            <div class="fact-banner__body">
+              <p class="fact-banner__text" id="factText">Загрузка…</p>
+            </div>
+            <div class="fact-banner__dots" id="factDots"></div>
+          </div>
+
+          <div class="cards">
+            <article class="card reveal" style="--d: 0.05s">
+              <div class="card__icon">⚙️</div>
+              <h3>Конструкция</h3>
+              <p>
+                Корпус из стеклотекстолита, встроенные направляющие для выброса
+                из транспортно-пускового контейнера.
+              </p>
+              <div class="card__bar"><i style="--w: 25%"></i></div>
+            </article>
+
+            <article class="card reveal" style="--d: 0.12s">
+              <div class="card__icon">🔋</div>
+              <h3>Энергетика</h3>
+              <p>
+                Арсенид-галлиевые солнечные панели на 5 гранях, и две
+                литий-полимерные ячейки 3.7 В / 1500 мА·ч.
+              </p>
+              <div class="card__bar"><i style="--w: 50%"></i></div>
+            </article>
+
+            <article class="card reveal" style="--d: 0.19s">
+              <div class="card__icon">📶</div>
+              <h3>Связь</h3>
+              <p>
+                Радиомодем UHF 437 МГц, AX.25 / LoRa™ 2400 бод, всенаправленная
+                антенна с раскрытием после отделения.
+              </p>
+              <div class="card__bar"><i style="--w: 75%"></i></div>
+            </article>
+
+            <article class="card reveal" style="--d: 0.26s">
+              <div class="card__icon">🧭</div>
+              <h3>Ориентация</h3>
+              <p>
+                Активная магнитная стабилизация + 3 магнитные катушки,
+                разведённые на печатной плате.
+              </p>
+              <div class="card__bar"><i style="--w: 100%"></i></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= АППАРАТ 3D ================= -->
+      <section class="section section--alt" id="satellite">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 02 — Аппарат</span>
+            <h2 class="section__title">
+              Собери свой <span class="grad">PocketQube</span>
+            </h2>
+            <p class="section__lead">
+              Потяни куб — рассмотри компоновку со всех сторон.
+            </p>
+          </header>
+
+          <div class="cube-layout">
+            <div class="cube-stage reveal" id="modelStage">
+              <div class="model-viewer" id="modelViewer">
+                <div class="model-loader" id="modelLoader">
+                  <span class="model-loader__ring"></span>
+                  <span class="model-loader__text">Загрузка модели…</span>
+                </div>
+              </div>
+              <div class="cube-stage__shadow"></div>
+            </div>
+
+            <div class="cube-info reveal" style="--d: 0.15s">
+              <div class="sat-card">
+                <header class="sat-card__head">
+                  <div class="sat-card__titles">
+                    <span class="sat-card__kicker">Паспорт аппарата</span>
+                    <h3>Компоновка OpenCube</h3>
+                  </div>
+                  <span class="sat-card__status">
+                    <i></i> Готов к реализации
+                  </span>
+                </header>
+
+                <ul class="spec-list">
+                  <li>
+                    <span class="spec-list__icon">📐</span>
+                    <span class="spec-list__label">Формат</span>
+                    <b class="spec-list__value">1P PocketQube</b>
+                  </li>
+                  <li>
+                    <span class="spec-list__icon">📦</span>
+                    <span class="spec-list__label">Габариты</span>
+                    <b class="spec-list__value">50 × 50 × 50 мм</b>
+                  </li>
+                  <li>
+                    <span class="spec-list__icon">⚖️</span>
+                    <span class="spec-list__label">Масса</span>
+                    <b class="spec-list__value">≤ 0.2 кг</b>
+                  </li>
+                  <li>
+                    <span class="spec-list__icon">⚡</span>
+                    <span class="spec-list__label">Питание</span>
+                    <b class="spec-list__value">3.3 В · 1.2 Вт</b>
+                  </li>
+                  <li>
+                    <span class="spec-list__icon">📡</span>
+                    <span class="spec-list__label">Канал связи</span>
+                    <b class="spec-list__value">UHF 437 МГц</b>
+                  </li>
+                  <li>
+                    <span class="spec-list__icon">⏱</span>
+                    <span class="spec-list__label">Срок службы</span>
+                    <b class="spec-list__value">6 месяцев</b>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ПОДСИСТЕМЫ ================= -->
+      <section class="section" id="subsystems">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 03 — Подсистемы</span>
+            <h2 class="section__title">
+              Из чего состоит <span class="grad">миссия</span>
+            </h2>
+          </header>
+
+          <div class="tabs reveal">
+            <div class="tabs__nav" role="tablist">
+              <button class="tab is-active" data-tab="t1" role="tab">
+                Энергетика
+              </button>
+              <button class="tab" data-tab="t2" role="tab">Связь</button>
+              <button class="tab" data-tab="t3" role="tab">Ориентация</button>
+              <button class="tab" data-tab="t4" role="tab">Эксперимент</button>
+            </div>
+
+            <div class="tabs__panels">
+              <div class="panel is-active" id="t1">
+                <h3>Система электропитания</h3>
+                <p>
+                  Пять панелей на арсениде галлия дают до 1080 мВт на освещённой
+                  стороне. Время автономной работы аппарата в теневом участке
+                  орбиты определяется ёмкостью аккумуляторной бата- реи: При
+                  ёмкости аккумулятора 6600 мВт·ч и среднем энергопотреблении
+                  369 мВт расчётное время автономной работы составляет около 18
+                  часов
+                </p>
+                <div class="chips">
+                  <span class="chip">GaAs 28% КПД</span>
+                  <span class="chip">MPPT-контроллер</span>
+                  <span class="chip">Li-Po 6600 мА·ч</span>
+                  <span class="chip">Защита от низкого разряда</span>
+                </div>
+              </div>
+
+              <div class="panel" id="t2">
+                <h3>Радиоканал и антенна</h3>
+                <p>
+                  Полудуплексный с UHF-трансивер с поддержкой LoRa™ и GFSK
+                  работает в любительском диапазоне 436–438 МГц.
+                  Антенна-«рулетка» из нитинола раскрывается электрическим
+                  размыкателем через 5 минут после отделения.
+                </p>
+                <div class="chips">
+                  <span class="chip">437 МГц</span>
+                  <span class="chip">LoRa™ 2400 бод</span>
+                  <span class="chip">GFSK 9600 бод</span>
+                  <span class="chip">AX.25</span>
+                  <span class="chip">Нитиноловая антенна</span>
+                </div>
+              </div>
+
+              <div class="panel" id="t3">
+                <h3>Ориентация и стабилизация</h3>
+                <p>
+                  Аппарат стабилизируется активно: Концепция магнитных катушек,
+                  интегрированных непосредственно в печатную плату, представляет
+                  собой одно из направлений для проведения эксперимента. Три
+                  катушки позволяют разворачивать аппарат для сеанса связи и
+                  проведения научного эксперимента.
+                </p>
+                <div class="chips">
+                  <span class="chip">Магнитная катушка ×3</span>
+                  <span class="chip">Магнитометр</span>
+                  <span class="chip">Датчик Солнца</span>
+                  <span class="chip">±5° точность</span>
+                </div>
+              </div>
+
+              <div class="panel" id="t4">
+                <h3>Полезная нагрузка</h3>
+                <p>
+                  Основной эксперимент — детектор на пьезоэлектрических плёнках
+                  для мониторинга плотности микрочастиц мусора. Дополнительно
+                  ведётся исследование магнитных возмущений на низкой орбите.
+                </p>
+                <div class="chips">
+                  <span class="chip">Пьезоэлектрики</span>
+                  <span class="chip">Магнитосфера</span>
+                  <!--                   <span class="chip">512 КБ буфер</span>
+                  <span class="chip">Сжатие на борту</span> -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ЭТАПЫ ================= -->
+      <section class="section section--alt" id="timeline">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 04 — Дорожная карта</span>
+            <h2 class="section__title">
+              24 месяца <span class="grad">до орбиты</span>
+            </h2>
+          </header>
+
+          <div class="timeline">
+            <div class="tl-item reveal">
+              <div class="tl-dot"></div>
+              <div class="tl-card">
+                <span class="tl-date">Месяцы 1–4</span>
+                <h3>Концепция и требования</h3>
+                <p>
+                  Формирование облика миссии, целевые характеристики, выбор
+                  формата и предварительная компоновка.
+                </p>
+              </div>
+            </div>
+
+            <div class="tl-item reveal">
+              <div class="tl-dot"></div>
+              <div class="tl-card">
+                <span class="tl-date">Месяцы 4–14</span>
+                <h3>Проектирование и макеты</h3>
+                <p>
+                  Разработка схемотехники, 3D-модель каркаса, первый
+                  массогабаритный макет и проверка компоновки.
+                </p>
+              </div>
+            </div>
+
+            <div class="tl-item reveal">
+              <div class="tl-dot"></div>
+              <div class="tl-card">
+                <span class="tl-date">Месяцы 14–20</span>
+                <h3>Сборка и интеграция</h3>
+                <p>
+                  Монтаж плат, прошивка бортового компьютера, интеграция
+                  полезной нагрузки, отработка протокола связи.
+                </p>
+              </div>
+            </div>
+
+            <div class="tl-item reveal">
+              <div class="tl-dot"></div>
+              <div class="tl-card">
+                <span class="tl-date">Месяцы 20–22</span>
+                <h3>Испытания</h3>
+                <p>
+                  Вибростенд, термовакуумная камера, проверка ЭМС. Квалификация
+                  аппарата к запуску.
+                </p>
+              </div>
+            </div>
+
+            <div class="tl-item reveal">
+              <div class="tl-dot"></div>
+              <div class="tl-card">
+                <span class="tl-date">Месяцы 22–24</span>
+                <h3>Запуск и лётная эксплуатация</h3>
+                <p>
+                  Интеграция в пусковой контейнер, выведение, раскрытие антенн и
+                  первый сеанс связи с наземной станцией.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= КАЛЬКУЛЯТОР ================= -->
+      <section class="section" id="calculator">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 05 — Инструмент</span>
+            <h2 class="section__title">
+              Калькулятор <span class="grad">орбиты</span>
+            </h2>
+            <p class="section__lead">
+              Подбери параметры орбиты и посмотри, как изменятся период
+              обращения и скорость аппарата.
+            </p>
+          </header>
+
+          <div class="calc reveal">
+            <form class="calc__form" id="orbitForm" autocomplete="off">
+              <div class="field">
+                <label for="altitude"
+                  >Высота орбиты <output id="altOut">550 км</output></label
+                >
+                <input
+                  type="range"
+                  id="altitude"
+                  min="160"
+                  max="1200"
+                  step="10"
+                  value="550"
+                />
+              </div>
+
+              <div class="field">
+                <label for="incl"
+                  >Наклонение <output id="inclOut">97°</output></label
+                >
+                <input
+                  type="range"
+                  id="incl"
+                  min="0"
+                  max="120"
+                  step="1"
+                  value="97"
+                />
+              </div>
+
+              <div class="field">
+                <label for="mass"
+                  >Масса аппарата <output id="massOut">1.0 кг</output></label
+                >
+                <input
+                  type="range"
+                  id="mass"
+                  min="0.2"
+                  max="4"
+                  step="0.1"
+                  value="1"
+                />
+              </div>
+
+              <div class="calc__note">
+                <span id="orbitType">Солнечно-синхронная орбита</span>
+              </div>
+            </form>
+
+            <div class="calc__result">
+              <div class="orbit-viz" id="orbitViz">
+                <div class="orbit-viz__earth"></div>
+                <div class="orbit-viz__ring" id="orbitRing">
+                  <div class="orbit-viz__sat">🛰</div>
+                </div>
+              </div>
+
+              <div class="out-grid">
+                <div class="out">
+                  <span>Период обращения</span>
+                  <b id="resPeriod">—</b>
+                </div>
+                <div class="out">
+                  <span>Орбитальная скорость</span>
+                  <b id="resSpeed">—</b>
+                </div>
+                <div class="out">
+                  <span>Витков в сутки</span>
+                  <b id="resRev">—</b>
+                </div>
+                <div class="out">
+                  <span>Зона покрытия</span>
+                  <b id="resCover">—</b>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FAQ ================= -->
+      <section class="section section--alt" id="faq">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 06 — Вопросы</span>
+            <h2 class="section__title">
+              Частые <span class="grad">вопросы</span>
+            </h2>
+          </header>
+
+          <div class="accordion reveal" id="accordion">
+            <div class="acc-item">
+              <button class="acc-head">
+                <span>Сколько стоит запустить пикоспутник?</span>
+                <i class="acc-icon"></i>
+              </button>
+              <div class="acc-body">
+                <p>
+                  Стоимость зависит от схемы выведения. Попутная нагрузка на
+                  кластерном запуске для формата PocketQube начинается от
+                  нескольких десятков тысяч долларов за аппарат — это на порядки
+                  дешевле классического запуска.
+                </p>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button class="acc-head">
+                <span>Нужна ли лицензия на радиосвязь?</span>
+                <i class="acc-icon"></i>
+              </button>
+              <div class="acc-body">
+                <p>
+                  Да. Для работы в любительском спутниковом диапазоне требуется
+                  частотное разрешение и координация через IARU. Для научных и
+                  коммерческих миссий оформляется отдельная лицензия на связь.
+                </p>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button class="acc-head">
+                <span>Как долго аппарат живёт на орбите?</span>
+                <i class="acc-icon"></i>
+              </button>
+              <div class="acc-body">
+                <p>
+                  На высоте 550 км аппарат естественно сходит с орбиты за 5–10
+                  лет. Для миссий ниже 400 км срок сокращается до нескольких
+                  месяцев — это важно учитывать при планировании.
+                </p>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button class="acc-head">
+                <span>Можно ли собрать такой спутник в вузе?</span>
+                <i class="acc-icon"></i>
+              </button>
+              <div class="acc-body">
+                <p>
+                  Да, формат PocketQube создан именно для этого. Основные
+                  затраты — не компоненты, а испытания и запуск. Многие
+                  университеты используют готовые платформы и открытые бортовые
+                  ОС.
+                </p>
+              </div>
+            </div>
+
+            <div class="acc-item">
+              <button class="acc-head">
+                <span>Что происходит после выведения?</span>
+                <i class="acc-icon"></i>
+              </button>
+              <div class="acc-body">
+                <p>
+                  Через 5 минут после отделения срабатывает таймер и
+                  раскрываются антенны. Затем аппарат передаёт телеметрию
+                  маяком, а наземная станция подтверждает установление связи.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= КОНТАКТЫ ================= -->
+      <section class="section" id="contact">
+        <div class="container">
+          <header class="section__head reveal">
+            <span class="kicker">// 07 — Связь</span>
+            <h2 class="section__title">
+              Присоединиться к <span class="grad">миссии</span>
+            </h2>
+          </header>
+
+          <div class="contact">
+            <form class="contact__form reveal" id="contactForm" novalidate>
+              <div class="field field--input">
+                <label for="name">Имя</label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  placeholder="Как к вам обращаться"
+                />
+                <small class="error" data-for="name"></small>
+              </div>
+
+              <div class="field field--input">
+                <label for="email">E-mail</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="you@example.com"
+                />
+                <small class="error" data-for="email"></small>
+              </div>
+
+              <div class="field field--input">
+                <label for="message">Сообщение</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  rows="4"
+                  placeholder="Расскажите о вашей идее или задаче"
+                ></textarea>
+                <small class="error" data-for="message"></small>
+              </div>
+
+              <button type="submit" class="btn btn--primary btn--full">
+                <span>Отправить заявку</span>
+              </button>
+            </form>
+
+            <aside class="contact__aside reveal" style="--d: 0.15s">
+              <div class="contact__card">
+                <h3>Наземная станция</h3>
+                <p>
+                  Мы работаем на частоте 437.777 МГц и всегда рады новым
+                  операторам и инженерам.
+                </p>
+                <ul class="contact__list">
+                  <li><span>📍</span> Лаборатория малых КА</li>
+                  <li><span>✉️</span> ilushenko04@gmail.com</li>
+                  <li><span>🔗</span> tg: @a11_exx</li>
+                  <li><span>📡</span> UHF 437.777 МГц</li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= ФУТЕР ================= -->
+    <footer class="footer">
+      <div class="container footer__inner">
+        <div class="logo logo--footer">
+          <span class="logo__mark"></span>
+          <span class="logo__text">PICO<b>LAB</b></span>
+        </div>
+        <p class="footer__copy">
+          © <span id="year"></span> PICOLAB. Учебно-инженерный проект малых
+          космических аппаратов.
+        </p>
+        <div class="footer__links">
+          <a href="#hero">Наверх ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Тост -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
