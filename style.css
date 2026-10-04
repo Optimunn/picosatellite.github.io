@@ -935,7 +935,7 @@ p {
   font-weight: 700;
 }
 .fact-banner__body {
-  min-height: 2.4em;
+  /* min-height: 2.4em; */
   display: flex;
   align-items: center;
 }
@@ -1430,6 +1430,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin-bottom: 10px;
 }
 .chip {
   padding: 7px 14px;

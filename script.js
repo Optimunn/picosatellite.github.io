@@ -398,6 +398,35 @@
       "Бортовой компьютер пикоспутника слабее смартфона, но должен работать без сбоев годами — с этим не справляется ни один телефон.",
     ];
 
+    function lockHeight() {
+      const current = textEl.textContent;
+      textEl.style.minHeight = "0px";
+      let max = 0;
+      for (const fact of facts) {
+        textEl.textContent = fact;
+        max = Math.max(max, textEl.offsetHeight);
+      }
+      textEl.textContent = current;
+      textEl.style.minHeight = max + "px";
+    }
+
+    // первичный замер после загрузки шрифтов — иначе высота будет занижена
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(lockHeight);
+    } else {
+      lockHeight();
+    }
+
+    // пересчёт при смене ширины (без зацикливания на высоте)
+    let lastWidth = 0;
+    const ro = new ResizeObserver((entries) => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w === lastWidth) return;
+      lastWidth = w;
+      lockHeight();
+    });
+    ro.observe(banner);
+
     let index = 0;
     let timer = null;
 
