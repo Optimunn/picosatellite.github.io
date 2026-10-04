@@ -19,6 +19,22 @@
     document.body.classList.toggle("is-paused", document.hidden);
   });
 
+  /* ===================== ПАУЗА CSS-АНИМАЦИЙ ВНЕ ЭКРАНА ===================== */
+  (function initViewportAnims() {
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) =>
+          e.target.classList.toggle("is-offscreen", !e.isIntersecting),
+        );
+      },
+      { threshold: 0.01 },
+    );
+    // hero и тикер крутят тяжёлые анимации (планета, кольца, бегущая строка)
+    // даже когда их не видно — помечаем блоки, чтобы CSS поставил паузу
+    $$(".hero, .ticker, .section").forEach((el) => io.observe(el));
+  })();
+
   /* ===================== ЗВЁЗДЫ ===================== */
   (function initStars() {
     const canvas = $("#stars");
@@ -36,15 +52,22 @@
         y: Math.random() * h,
         r: Math.random() * 1.4 + 0.3,
         a: Math.random() * 0.7 + 0.2,
-        speed: Math.random() * 0.3 + 0.05,
+        speed: Math.random() * 0.6 + 0.05,
         tw: Math.random() * Math.PI * 2,
       }));
     }
 
     let starsRaf = null;
     let starsPageVisible = !document.hidden;
+    let starsLast = 0;
+    const STARS_STEP = 1000 / 30; // 30 кадров/с достаточно для мерцания звёзд
 
-    function draw() {
+    function draw(ts = 0) {
+      if (ts - starsLast < STARS_STEP) {
+        starsRaf = starsPageVisible ? requestAnimationFrame(draw) : null;
+        return;
+      }
+      starsLast = ts;
       starsRaf = null;
       ctx.clearRect(0, 0, w, h);
       for (const s of stars) {
@@ -74,8 +97,6 @@
         starsRaf = requestAnimationFrame(draw);
       }
     });
-    draw();
-
     resize();
     window.addEventListener("resize", resize);
     draw();
@@ -89,19 +110,50 @@
       y = window.innerHeight / 2;
     let tx = x,
       ty = y;
+    let raf = null;
+    let idleTimer = null;
 
-    window.addEventListener("pointermove", (e) => {
-      tx = e.clientX;
-      ty = e.clientY;
-    });
+    // двигаем через transform (композитный слой), а не left/top (layout)
+    function apply() {
+      glow.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    }
 
-    (function loop() {
+    function stop() {
+      if (raf !== null) {
+        cancelAnimationFrame(raf);
+        raf = null;
+      }
+      glow.classList.add("is-idle");
+    }
+
+    function loop() {
+      raf = null;
       x += (tx - x) * 0.14;
       y += (ty - y) * 0.14;
-      glow.style.left = x + "px";
-      glow.style.top = y + "px";
-      requestAnimationFrame(loop);
-    })();
+      apply();
+      if (!document.hidden) raf = requestAnimationFrame(loop);
+      else glow.classList.add("is-idle");
+    }
+
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        tx = e.clientX;
+        ty = e.clientY;
+        glow.classList.remove("is-idle");
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(stop, 600); // мышь не двигается — выключаем цикл
+        if (raf === null && !document.hidden) raf = requestAnimationFrame(loop);
+      },
+      { passive: true },
+    );
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else glow.classList.remove("is-idle");
+    });
+
+    apply();
   })();
 
   /* ===================== ПАРАЛЛАКС ===================== */
@@ -399,10 +451,10 @@
     const loaderEl = $("#modelLoader");
     if (!stage || !container) return;
 
-    console.log("%c[3D] Инициализация просмотрщика…", "color:#22d3ee");
+    // console.log("%c[3D] Инициализация просмотрщика…", "color:#22d3ee");
 
     const MODEL_URL = "./model/sat_fin.glb";
-    console.log("[3D] Путь к модели:", MODEL_URL);
+    // console.log("[3D] Путь к модели:", MODEL_URL);
 
     let THREE, GLTFLoader, OrbitControls;
 
@@ -427,7 +479,7 @@
     const rect = container.getBoundingClientRect();
     const W = rect.width || 600;
     const H = rect.height || 420;
-    console.log("[3D] Размер контейнера:", W, "×", H);
+    // console.log("[3D] Размер контейнера:", W, "×", H);
     if (!rect.width || !rect.height) {
       console.warn(
         "[3D] Контейнер нулевого размера! Проверьте CSS #modelViewer",
@@ -440,8 +492,17 @@
     const camera = new THREE.PerspectiveCamera(40, W / H, 0.01, 5000);
     camera.position.set(2.5, 1.8, 3.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // экономный режим на слабых устройствах и при prefers-reduced-motion
+    const lowPower =
+      prefersReduced || (navigator.hardwareConcurrency || 8) <= 4;
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !lowPower,
+      alpha: true,
+      powerPreference: lowPower ? "low-power" : "default",
+    });
+    renderer.setPixelRatio(
+      lowPower ? 1.7 : Math.min(window.devicePixelRatio, 2),
+    );
     renderer.setSize(W, H, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
@@ -515,29 +576,29 @@
     dracoLoader.setDecoderPath("https://www.gstatic.com/draco/v1/decoders/");
     loader.setDRACOLoader(dracoLoader);
 
-    console.log("[3D] Начинаю загрузку GLB…");
+    // console.log("[3D] Начинаю загрузку GLB…");
 
     loader.load(
       MODEL_URL,
       (gltf) => {
-        console.log(
-          "[3D] ✅ GLB загружен. Сцен:",
-          gltf.scene.children.length,
-          "| Анимаций:",
-          gltf.animations.length,
-        );
+        // console.log(
+        //   "[3D] ✅ GLB загружен. Сцен:",
+        //   gltf.scene.children.length,
+        //   "| Анимаций:",
+        //   gltf.animations.length,
+        // );
 
         const model = gltf.scene;
 
         // --- считаем габариты ---
         let box = new THREE.Box3().setFromObject(model);
         let size = box.getSize(new THREE.Vector3());
-        console.log(
-          "[3D] Исходные габариты:",
-          size.x.toFixed(3),
-          size.y.toFixed(3),
-          size.z.toFixed(3),
-        );
+        // console.log(
+        //   "[3D] Исходные габариты:",
+        //   size.x.toFixed(3),
+        //   size.y.toFixed(3),
+        //   size.z.toFixed(3),
+        // );
 
         // Если модель нулевая — сцена пустая, сообщаем
         if (size.length() === 0) {
@@ -551,7 +612,7 @@
         const maxDim = Math.max(size.x, size.y, size.z) || 1;
         const scale = 1.6 / maxDim;
         model.scale.setScalar(scale);
-        console.log("[3D] Применён масштаб ×", scale.toFixed(4));
+        // console.log("[3D] Применён масштаб ×", scale.toFixed(4));
 
         // Пересчитываем после масштаба
         box = new THREE.Box3().setFromObject(model);
@@ -562,13 +623,13 @@
         const finalBox = new THREE.Box3().setFromObject(model);
         const finalSize = finalBox.getSize(new THREE.Vector3());
         const fitDist = Math.max(finalSize.x, finalSize.y, finalSize.z) * 0.3;
-        console.log(
-          "[3D] Финальные габариты:",
-          finalSize.x.toFixed(3),
-          finalSize.y.toFixed(3),
-          finalSize.z.toFixed(3),
-        );
-        console.log("[3D] Дистанция камеры:", fitDist.toFixed(2));
+        // console.log(
+        //   "[3D] Финальные габариты:",
+        //   finalSize.x.toFixed(3),
+        //   finalSize.y.toFixed(3),
+        //   finalSize.z.toFixed(3),
+        // );
+        // console.log("[3D] Дистанция камеры:", fitDist.toFixed(2));
 
         camera.position.set(fitDist, fitDist * 0.65, fitDist * 1.3);
         camera.near = fitDist / 100;
@@ -624,7 +685,7 @@
           }, 500);
         }
 
-        console.log("[3D] ✅ Рендер-цикл");
+        // console.log("[3D] ✅ Рендер-цикл");
 
         // --- цикл ---
         // function animate() {
@@ -821,13 +882,25 @@
       if (h > 800) type = "Высокая НОО · " + type;
       orbitType.textContent = type;
 
-      // визуализация: кольцо растягивается от 90 до 220 px по диаметру
+      // визуализация: кольцо растягивается от 90 до 220 px по диаметру,
+      // но не больше 80% меньшей стороны контейнера (иначе не влезает
+      // на мобильных, где блок узкий и низкий из-за aspect-ratio 1.25–1.6)
       const scale = 90 + ((h - 160) / (1200 - 160)) * 130;
-      ring.style.width = scale + "px";
-      ring.style.height = scale + "px";
+      const fit = Math.max(
+        80,
+        Math.min(
+          ring.parentElement.clientWidth,
+          ring.parentElement.clientHeight,
+        ) * 0.8,
+      );
+      const d = Math.min(scale, fit);
+      ring.style.width = d + "px";
+      ring.style.height = d + "px";
     }
 
     [alt, incl, mass].forEach((el) => el.addEventListener("input", update));
+    // при повороте/ресайзе пересчитываем кольцо под новую ширину
+    window.addEventListener("resize", update);
     update();
   })();
 
@@ -890,16 +963,46 @@
       });
     });
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const results = Object.keys(fields).map(validateField);
-      if (results.every(Boolean)) {
-        showToast("✅ Заявка отправлена! Мы свяжемся с вами.");
-        form.reset();
-        Object.values(fields).forEach((f) => f.el.classList.remove("is-error"));
-        $$(".error").forEach((el) => (el.textContent = ""));
-      } else {
+      if (!results.every(Boolean)) {
         showToast("⚠️ Проверьте выделенные поля");
+        return;
+      }
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: $("#name").value,
+            email: $("#email").value,
+            message: $("#message").value,
+            website: $("#website").value,
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok) {
+          showToast("✅ Заявка отправлена! Мы свяжемся с вами.");
+          form.reset();
+          Object.values(fields).forEach((f) =>
+            f.el.classList.remove("is-error"),
+          );
+          $$(".error").forEach((el) => (el.textContent = ""));
+        } else {
+          showToast("⚠️ " + (data.error || "Не удалось отправить"));
+        }
+      } catch (err) {
+        showToast("⚠️ Ошибка сети. Попробуйте позже");
+        console.error(err);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   })();

@@ -4,6 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PICOLAB — Разработка пикоспутника</title>
+
+    <link
+      rel="apple-touch-icon"
+      sizes="180x180"
+      href="img/apple-touch-icon.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="32x32"
+      href="img/favicon-32x32.png"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="16x16"
+      href="img/favicon-16x16.png"
+    />
+    <link rel="manifest" href="site.webmanifest" />
+
     <meta
       name="description"
       content="Разработка пикоспутника: конструкция, подсистемы, орбита, запуск. Интерактивный проект CubeSat формата PocketQube."
@@ -15,6 +35,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
+    <script src="picologo.js"></script>
   </head>
   <body>
     <!-- ================= ФОН ================= -->
@@ -47,10 +68,11 @@
     <!-- ================= ХЕДЕР ================= -->
     <header class="site-header" id="header">
       <nav class="nav container">
-        <a href="#hero" class="logo">
+        <a href="#hero" data-picolab-logo data-width="180"></a>
+        <!--         <a href="#hero" class="logo">
           <span class="logo__mark"></span>
           <span class="logo__text">PICO<b>LAB</b></span>
-        </a>
+        </a> -->
 
         <ul class="nav__list" id="navList">
           <li><a href="#about" class="nav__link">О проекте</a></li>
@@ -904,6 +926,20 @@
                 <small class="error" data-for="message"></small>
               </div>
 
+              <div
+                style="position: absolute; left: -9999px; top: -9999px"
+                aria-hidden="true"
+              >
+                <label>Website</label>
+                <input
+                  type="text"
+                  name="website"
+                  id="website"
+                  tabindex="-1"
+                  autocomplete="off"
+                />
+              </div>
+
               <button type="submit" class="btn btn--primary btn--full">
                 <span>Отправить заявку</span>
               </button>
@@ -932,10 +968,11 @@
     <!-- ================= ФУТЕР ================= -->
     <footer class="footer">
       <div class="container footer__inner">
-        <div class="logo logo--footer">
+        <a href="#hero" data-picolab-logo data-width="180"></a>
+        <!--         <div class="logo logo--footer">
           <span class="logo__mark"></span>
           <span class="logo__text">PICO<b>LAB</b></span>
-        </div>
+        </div> -->
         <p class="footer__copy">
           © <span id="year"></span> PICOLAB. Учебно-инженерный проект малых
           космических аппаратов.
