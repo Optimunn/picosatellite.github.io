@@ -260,10 +260,10 @@
     const el = $("#typed");
     if (!el) return;
     const phrases = [
-      "Формат PocketQube: 5×5×5 см, до 0.2 кг",
+      "Формат PocketQube: 5×5×5 см, 0.25 кг",
       "Активная магнитная стабилизация",
       "Радиоканал UHF 437 МГц, LoRa™ 2400 бод",
-      "Радиоканал UHF 437 МГц, GFSK 9600 бод",
+      "Радиоканал UHF 437 МГц, GFSK 4800 бод",
       "Солнечные панели на арсениде галлия",
       "Миссия длительностью 6 месяцев",
     ];
@@ -960,18 +960,21 @@
     const fields = {
       name: {
         el: $("#name"),
-        test: (v) => v.trim().length >= 2,
-        msg: "Введите имя (минимум 2 символа)",
+        test: (v) => v.trim().length >= 2 && v.trim().length <= 20,
+        emptyMsg: "Введите имя",
+        msg: "Имя должно быть от 2 до 20 символов",
       },
       email: {
         el: $("#email"),
         test: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+        emptyMsg: "Введите e-mail",
         msg: "Введите корректный e-mail",
       },
       message: {
         el: $("#message"),
-        test: (v) => v.trim().length >= 10,
-        msg: "Сообщение слишком короткое (мин. 10 символов)",
+        test: (v) => v.trim().length >= 10 && v.trim().length <= 200,
+        emptyMsg: "Введите сообщение",
+        msg: "Сообщение должно быть от 10 до 200 символов",
       },
     };
 
@@ -980,8 +983,9 @@
       const value = f.el.value;
       const errEl = document.querySelector(`.error[data-for="${key}"]`);
       const ok = f.test(value);
-      f.el.classList.toggle("is-error", !ok && value.length > 0);
-      if (errEl) errEl.textContent = !ok && value.length > 0 ? f.msg : "";
+      const empty = value.trim().length === 0;
+      f.el.classList.toggle("is-error", !ok);
+      if (errEl) errEl.textContent = !ok ? (empty ? f.emptyMsg : f.msg) : "";
       return ok;
     }
 

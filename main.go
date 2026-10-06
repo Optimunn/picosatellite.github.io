@@ -47,8 +47,8 @@ func main() {
 	tgToken = os.Getenv("TG_TOKEN")
 	tgChatID = os.Getenv("TG_CHAT_ID")
 
-	port := flag.String("port", "8080", "порт для прослушивания")
-	dir := flag.String("dir", ".", "папка со статикой")
+	port := flag.String("port", "8080", "Listing  port")
+	dir := flag.String("dir", ".", "Folder with statistic")
 	flag.Parse()
 
 	go cleanupVisitors()
@@ -58,13 +58,13 @@ func main() {
 		log.Fatal(err)
 	}
 	if _, err := os.Stat(abs); os.IsNotExist(err) {
-		log.Fatalf("папка не найдена: %s", abs)
+		log.Fatalf("Folder not fined: %s", abs)
 	}
 
 	if tgToken == "" || tgChatID == "" {
-		log.Println("⚠️  TG_TOKEN или TG_CHAT_ID не заданы — отправка в Telegram отключена")
+		log.Println("⚠️  TG_TOKEN or TG_CHAT_ID not fined, Telegram messages disabled")
 	} else {
-		log.Println("✅ Telegram-уведомления включены")
+		log.Println("✅ Telegram messages enabled")
 	}
 
 	fs := http.FileServer(http.Dir(abs))
@@ -104,19 +104,19 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 	var req contactRequest
 
 	if req.Website != "" {
-		log.Printf("honeypot сработал, IP=%s", clientIP(r))
+		log.Printf("honeypot, IP=%s", clientIP(r))
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	}
 
-	if !rateLimit(ip, 3, time.Minute) { // не больше 5 заявок в минуту
+	if !rateLimit(ip, 3, time.Minute) { // no more that Three
 		log.Printf("rate limit: %s", ip)
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{
-			"error": "Слишком много заявок. Подождите минуту.",
+			"error": "Too much messages. Check one minute.",
 		})
 		return
 	}
-	// CORS — на всякий случай, если открываешь с другого порта
+	// CORS
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
 	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
@@ -139,28 +139,28 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.TrimSpace(req.Email)
 	req.Message = strings.TrimSpace(req.Message)
 
-	if len(req.Name) < 2 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Имя слишком короткое"})
+	if len(req.Name) < 2 && len(req.Name) > 20 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Incorrect name"})
 		return
 	}
 	if !emailRe.MatchString(req.Email) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Некорректный e-mail"})
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Incorrect e-mail"})
 		return
 	}
-	if len(req.Message) < 10 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Сообщение слишком короткое"})
+	if len(req.Message) < 10 && len(req.Message) > 200 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Incorrect message"})
 		return
 	}
 
-	// Отправляем в Telegram
+	// Send to Telegram
 	if tgToken != "" && tgChatID != "" {
 		if err := sendToTelegram(req, r); err != nil {
-			log.Printf("ошибка Telegram: %v", err)
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Не удалось отправить заявку"})
+			log.Printf("Telegram error: %v", err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Message failed"})
 			return
 		}
 	} else {
-		log.Printf("заявка (Telegram отключён): %+v", req)
+		log.Printf("Message (Telegram disabled): %+v", req)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -168,10 +168,10 @@ func handleContact(w http.ResponseWriter, r *http.Request) {
 
 func sendToTelegram(c contactRequest, r *http.Request) error {
 	text := fmt.Sprintf(
-		"📩 *Новая заявка с сайта*\n\n"+
-			"👤 *Имя:* %s\n"+
+		"📩 *New message from the website*\n\n"+
+			"👤 *Name:* %s\n"+
 			"✉️ *Email:* %s\n"+
-			"💬 *Сообщение:*\n%s\n\n"+
+			"💬 *Message:*\n%s\n\n"+
 			"🌐 IP: `%s`\n"+
 			"🕒 %s",
 		escapeMD(c.Name),
@@ -203,7 +203,7 @@ func sendToTelegram(c contactRequest, r *http.Request) error {
 	return nil
 }
 
-// Экранирование для MarkdownV2
+// MarkdownV2
 func escapeMD(s string) string {
 	replacer := strings.NewReplacer(
 		"_", "\\_", "*", "\\*", "[", "\\[", "]", "\\]",
@@ -241,9 +241,9 @@ func logRequests(next http.Handler) http.Handler {
 }
 
 func printURLs(port, dir string) {
-	fmt.Printf("\nСервер запущен\n")
-	fmt.Printf("Папка:  %s\n", dir)
-	fmt.Printf("Локально: http://localhost:%s\n", port)
+	fmt.Printf("\nServer started\n")
+	fmt.Printf("Directory:  %s\n", dir)
+	fmt.Printf("In local:  http://localhost:%s\n", port)
 
 	ifaces, err := net.Interfaces()
 	if err != nil {
@@ -265,7 +265,7 @@ func printURLs(port, dir string) {
 			if ip == nil || ip.IsLoopback() || ip.To4() == nil {
 				continue
 			}
-			fmt.Printf("В сети:   http://%s:%s\n", ip.String(), port)
+			fmt.Printf("In global: http://%s:%s\n", ip.String(), port)
 		}
 	}
 	fmt.Println()
