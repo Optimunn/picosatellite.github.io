@@ -203,11 +203,8 @@
     if (!btn) return;
 
     const saved = localStorage.getItem("picolab-theme");
-    const initial =
-      saved ||
-      (window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "light"
-        : "dark");
+
+    const initial = saved || "dark";
     applyTheme(initial);
 
     btn.addEventListener("click", () => {
